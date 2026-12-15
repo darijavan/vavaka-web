@@ -4,15 +4,6 @@
  * text size as the app follows the device's.
  */
 
-@font-face { font-family: Spectral; font-weight: 400; font-style: normal; src: url('./fonts/Spectral-Regular.woff2') format('woff2'); }
-@font-face { font-family: Spectral; font-weight: 400; font-style: italic; src: url('./fonts/Spectral-Italic.woff2') format('woff2'); }
-@font-face { font-family: Spectral; font-weight: 500; font-style: normal; src: url('./fonts/Spectral-Medium.woff2') format('woff2'); }
-@font-face { font-family: Spectral; font-weight: 600; font-style: normal; src: url('./fonts/Spectral-SemiBold.woff2') format('woff2'); }
-@font-face { font-family: Spectral; font-weight: 600; font-style: italic; src: url('./fonts/Spectral-SemiBoldItalic.woff2') format('woff2'); }
-@font-face { font-family: HankenGrotesk; font-weight: 400; font-style: normal; src: url('./fonts/HankenGrotesk-Regular.woff2') format('woff2'); }
-@font-face { font-family: HankenGrotesk; font-weight: 500; font-style: normal; src: url('./fonts/HankenGrotesk-Medium.woff2') format('woff2'); }
-@font-face { font-family: HankenGrotesk; font-weight: 600; font-style: normal; src: url('./fonts/HankenGrotesk-SemiBold.woff2') format('woff2'); }
-@font-face { font-family: HankenGrotesk; font-weight: 700; font-style: normal; src: url('./fonts/HankenGrotesk-Bold.woff2') format('woff2'); }
 
 /*
  * Design tokens from the Figma "Foundations" frame, then the colors Material
@@ -107,8 +98,8 @@
     --dim 200ms;
   transition-timing-function: linear;
 
-  --reading: Spectral, Georgia, serif;
-  --ui: HankenGrotesk, system-ui, sans-serif;
+  --reading: var(--spectral), Georgia, serif;
+  --ui: var(--hanken-grotesk), system-ui, sans-serif;
   --reader-font: var(--reading);
   --reader-size: 18;
   --icon: clamp(26px, 1.625rem, 32px);
@@ -161,6 +152,9 @@ ul { list-style: none; }
 ::selection { background: color-mix(in srgb, var(--accent-text) 40%, transparent); }
 
 mark {
+  /* Fills the line, as Flutter paints text backgrounds. */
+  --glyphs: 1.303em;
+  padding-block: calc((1lh - var(--glyphs)) / 2);
   color: var(--text);
   background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
@@ -416,9 +410,9 @@ mark {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
-  padding: 6px;
+  padding: 6px 6px 5px;
   border-radius: 27px;
   font-size: 0.625rem;
   font-weight: 500;
@@ -572,6 +566,8 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
   transition: font-size 140ms var(--ease-out-cubic);
 }
 :root[data-reader-font='sans'] .prayer-card { --middle: 0.3485; }
+:is(.prayer-card, .prayer-title) mark { --glyphs: 1.522em; }
+:root[data-reader-font='sans'] .prayer-card mark { --glyphs: 1.303em; }
 .prayer-card.pinching { transition: none; }
 .prayer-card mark { cursor: pointer; }
 .prayer-card:focus-visible mark { text-decoration: underline 2px; }
@@ -580,7 +576,7 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
 .prayer-label { margin-bottom: 12px; font-size: 1.2em; font-weight: 600; line-height: round(1.2727em, 1px); text-align: center; color: var(--text); }
 .prayer-card > .instruction { font-style: italic; color: var(--text-secondary); }
 .prayer-card > .notes { margin-top: 0; text-align: center; }
-.with-cap { display: flow-root; }
+.with-cap { display: flow-root; min-height: 2lh; }
 .cap {
   float: left;
   height: 0.9em;
@@ -660,10 +656,10 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
   opacity: calc(1 - 2 * var(--t));
   pointer-events: none;
 }
-.size-buttons { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.size-buttons { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .size-buttons .icon-button { font-size: 1.25rem; font-weight: 700; line-height: 1; }
 .size-buttons .icon-button:disabled { color: var(--text-secondary); }
-.size-buttons output { font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.size-buttons output { padding-top: 2px; font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Unfolds to the right, then down, then shows its item, as Material's. */
 .menu {
@@ -787,7 +783,7 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
   height: 20px;
   border-radius: 50%;
   background: var(--text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 0 color-mix(in srgb, var(--text) 10%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 0 color-mix(in srgb, var(--accent-text) 10%, transparent);
   transition: box-shadow 100ms ease-out;
 }
 .slider input::-moz-range-thumb {
@@ -796,16 +792,16 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
   border: 0;
   border-radius: 50%;
   background: var(--text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 0 color-mix(in srgb, var(--text) 10%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 0 color-mix(in srgb, var(--accent-text) 10%, transparent);
   transition: box-shadow 100ms ease-out;
 }
-.slider input:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 14px color-mix(in srgb, var(--text) 10%, transparent); }
-.slider input:is(:hover, :active, :focus-visible)::-moz-range-thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 14px color-mix(in srgb, var(--text) 10%, transparent); }
+.slider input:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 14px color-mix(in srgb, var(--accent-text) 10%, transparent); }
+.slider input:is(:hover, :active, :focus-visible)::-moz-range-thumb { box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 14px color-mix(in srgb, var(--accent-text) 10%, transparent); }
 /* A drop pointing at the thumb while it is dragged. */
 .slider-value {
   position: absolute;
   z-index: 2;
-  bottom: calc(50% + 16px);
+  bottom: calc(50% + 22px);
   left: calc(var(--progress) * 100% - 14px);
   display: grid;
   place-items: center;
@@ -814,7 +810,7 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
   border-radius: 50% 50% 0;
   color: var(--background);
   background: var(--accent-text);
-  transform: translateY(20px) rotate(45deg) scale(0);
+  transform: translateY(26px) rotate(45deg) scale(0);
   transition: transform 100ms ease-out;
   pointer-events: none;
 }
@@ -960,7 +956,7 @@ dialog { overscroll-behavior: contain; }
   display: grid;
   place-items: center;
   height: 38px;
-  padding: 0 16px;
+  padding: 2px 16px 0;
   border: 1px solid var(--divider);
   border-radius: 8px;
   font-weight: 500;
@@ -989,7 +985,7 @@ dialog { overscroll-behavior: contain; }
 }
 .text-field:is(.filled-in, :focus-within) > span { transform: scale(0.75); }
 .text-field:focus-within > span { color: var(--accent-text); }
-.text-field input { display: block; width: 100%; padding: 24px 0 8px; font-size: 1rem; line-height: 1.5; letter-spacing: 0.5px; caret-color: var(--accent-text); outline: none; }
+.text-field input { display: block; width: 100%; padding: 25px 0 6px; font-size: 1rem; line-height: 1.5; letter-spacing: 0.5px; caret-color: var(--accent-text); outline: none; }
 .text-field input::placeholder { opacity: 0; transition: opacity 167ms; }
 .text-field input:focus::placeholder { opacity: 1; }
 
@@ -1007,9 +1003,9 @@ dialog { overscroll-behavior: contain; }
 .wheel-scroller::-webkit-scrollbar { display: none; }
 .wheel-stop { height: 32px; scroll-snap-align: center; }
 .wheel-numbers { position: absolute; inset: 0; perspective: 333px; perspective-origin: 50% 50%; overflow: hidden; pointer-events: none; }
-.wheel-numbers > div { position: absolute; top: 59px; width: 28px; text-align: center; will-change: transform; }
-.wheel:nth-child(2) .wheel-numbers > div { right: 12px; }
-.wheel:nth-child(3) .wheel-numbers > div { left: 12px; }
+.wheel-numbers > div { position: absolute; top: 58px; width: 28px; will-change: transform; }
+.wheel:nth-child(2) .wheel-numbers > div { right: 13px; text-align: right; transform-origin: right; }
+.wheel:nth-child(3) .wheel-numbers > div { left: 13px; text-align: left; transform-origin: left; }
 
 .picker { width: 100%; height: 100%; max-width: none; max-height: none; background: var(--background); }
 .picker .page { --tabs: calc(16px + var(--safe-bottom)); min-height: 100%; }

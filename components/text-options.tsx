@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { copy } from '@/lib/copy'
 import { fontSizes, readerFontSize, saveSetting } from '@/lib/storage'
 import { IconButton } from './app-bar'
@@ -59,7 +59,7 @@ export function TextOptions() {
 function Panel() {
   const size = readerFontSize.use() ?? fontSizes.initial
   const ref = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
+  useEffect(() => {
     // What the panel grows to.
     const content = ref.current!
     content.closest('dialog')!.style.setProperty('--height', `${content.offsetHeight}px`)

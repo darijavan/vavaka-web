@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { prefersReducedMotion } from '@/lib/navigation'
 
 /**
@@ -27,7 +27,8 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null)
   const close = () => ref.current?.close()
 
-  useEffect(() => {
+  // Before the effects of its content, which measure it.
+  useLayoutEffect(() => {
     const dialog = ref.current!
     if (!dialog.open) dialog.showModal()
     if (!closesOnResize) return
