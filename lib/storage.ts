@@ -91,7 +91,7 @@ export const bookmarks = createStore('bookmarked_prayer_ids', strings)
 
 export function toggleBookmark(id: string) {
   const ids = bookmarks.get()
-  bookmarks.set(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id].sort())
+  bookmarks.set(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id].toSorted())
 }
 
 const recentLength = 20

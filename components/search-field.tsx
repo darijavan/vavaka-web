@@ -4,11 +4,12 @@ import { Icon } from './icon'
 export const SearchField = ({
   value,
   onChange,
-  autoFocus = false,
+  focused = false,
 }: {
   value: string
   onChange: (value: string) => void
-  autoFocus?: boolean
+  /** Whether it starts with the keyboard. */
+  focused?: boolean
 }) => (
   <label className="search-field">
     <Icon name="search" />
@@ -21,7 +22,7 @@ export const SearchField = ({
       placeholder={copy.searchPrayers}
       // The page is only opened to search.
       // oxlint-disable-next-line jsx-a11y/no-autofocus
-      autoFocus={autoFocus}
+      autoFocus={focused}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {

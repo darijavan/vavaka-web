@@ -32,7 +32,7 @@ export function SearchScreen() {
         <AppBar leading={<BackAction onBack="/" />}>
           <PageTitle>{copy.searchPrayers}</PageTitle>
         </AppBar>
-        <SearchField value={query} onChange={setQuery} autoFocus={fresh} />
+        <SearchField value={query} onChange={setQuery} focused={fresh} />
       </div>
       {categories instanceof Error ? (
         <ErrorMessage error={categories} />

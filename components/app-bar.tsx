@@ -42,9 +42,10 @@ function FittedText({ text }: { text: string }) {
     const element = ref.current!
     const fit = () => {
       let overflows = false
+      // By a line, not by the few pixels letters may stick out.
       for (const size of titleSizes) {
         element.style.fontSize = size ? `${size / 16}rem` : ''
-        overflows = element.scrollHeight > element.clientHeight + 1
+        overflows = element.scrollHeight > element.clientHeight + 8
         if (!overflows) break
       }
       if (overflows) element.dataset.tip = text

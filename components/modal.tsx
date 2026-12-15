@@ -31,6 +31,8 @@ export function Modal({
   // Before the effects of its content, which measure it.
   useLayoutEffect(() => {
     const dialog = ref.current!
+    // Starts on the dialog itself: WebKit outlines a first control that gets the focus.
+    dialog.setAttribute('autofocus', '')
     if (!dialog.open) dialog.showModal()
     if (!closesOnResize) return
     const onResize = () => dialog.close()
@@ -59,6 +61,8 @@ export function Modal({
         if (pressedBackdrop.current && event.target === ref.current) close()
       }}
     >
+      {/* Only called from event handlers. */}
+      {/* oxlint-disable-next-line react/refs */}
       {children(close)}
     </dialog>
   )

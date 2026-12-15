@@ -7,7 +7,8 @@ const test = base.extend<{ errors: void }>({
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text())
+        // The browser's own note about a page that isn't there.
+        if (message.type() === 'error' && !message.text().includes('status of 404')) errors.push(message.text())
       })
       await use()
       expect(errors).toEqual([])
@@ -224,6 +225,14 @@ test('has privacy and contact pages', async ({ page }) => {
   await settled(page)
   await page.getByRole('link', { name: 'Fifandraisana' }).click()
   await expect(page.getByRole('link', { name: /support@vavaka.app/ })).toBeVisible()
+})
+
+test('says when a prayer does not exist', async ({ page }) => {
+  await open(page, '/prayers/tsy-misy')
+  await expect(page.getByText('Tsy hita ny vavaka.')).toBeVisible()
+  await page.getByRole('button', { name: 'Hiverina' }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('navigation')).toBeVisible()
 })
 
 test('follows the addresses of the Flutter web app', async ({ page }) => {

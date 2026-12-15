@@ -9,7 +9,7 @@ self.addEventListener('notificationclick', (event) => {
       const [page] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       if (!page) return self.clients.openWindow(prayerId ? `/prayers/${prayerId}` : '/')
       await page.focus()
-      if (prayerId) page.postMessage({ openPrayer: prayerId })
+      if (prayerId) page.postMessage({ openPrayer: prayerId }) // oxlint-disable-line unicorn/require-post-message-target-origin
     })(),
   )
 })

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSelectedLayoutSegment } from 'next/navigation'
 import { type ReactNode, useEffect, useLayoutEffect } from 'react'
 import { copy } from '@/lib/copy'
 import { loadPrayers } from '@/lib/dataset-client'
@@ -31,7 +31,9 @@ import { Snackbar } from './snackbar'
  */
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname()
-  const standalone = isReaderPath(path)
+  // Not from the path, which the static 404 page doesn't know.
+  const segment = useSelectedLayoutSegment()
+  const standalone = segment === 'prayers' || segment === '/_not-found'
   const router = useRouter()
   setRouter(router)
 

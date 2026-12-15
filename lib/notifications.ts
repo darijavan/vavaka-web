@@ -4,7 +4,11 @@ import { copy } from './copy'
 import { minutesToCheck, ringsAt } from './reminders'
 import { reminders } from './storage'
 
-const worker = () => navigator.serviceWorker.register('/sw.js')
+async function worker() {
+  await navigator.serviceWorker.register('/sw.js')
+  // Only an active one can notify.
+  return navigator.serviceWorker.ready
+}
 
 /** Asks to notify; must be called from a tap. False where browsers can't, as in an iOS Safari tab. */
 export async function requestPermission() {
