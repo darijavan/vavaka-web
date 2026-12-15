@@ -44,19 +44,17 @@ export function createStore<T>(
   const get = () => (current ??= { value: read() }).value
 
   function subscribe(listener: () => void) {
-    // Another tab changed it; a null key means everything was cleared.
-    const onStorage = (event: StorageEvent) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+
+  // Another tab changed it; a null key means everything was cleared.
+  if (typeof window !== 'undefined')
+    window.addEventListener('storage', (event) => {
       if (event.key !== storageKey && event.key !== null) return
       current = null
-      listener()
-    }
-    listeners.add(listener)
-    window.addEventListener('storage', onStorage)
-    return () => {
-      listeners.delete(listener)
-      window.removeEventListener('storage', onStorage)
-    }
-  }
+      for (const listener of listeners) listener()
+    })
 
   function show(value: T) {
     current = { value }

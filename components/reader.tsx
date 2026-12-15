@@ -1,8 +1,8 @@
 'use client'
 
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { copy } from '@/lib/copy'
-import { goBack, isSplit, searchHighlight } from '@/lib/navigation'
+import { goBack, searchHighlight } from '@/lib/navigation'
 import { type Prayer, shareText } from '@/lib/prayers'
 import { searchPattern } from '@/lib/search'
 import { addRecent, fontSizes, readerFont, readerFontSize, saveSetting } from '@/lib/storage'
@@ -43,7 +43,8 @@ export function Reader({
     try {
       if (navigator.canShare?.(data)) return await navigator.share(data)
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
+      // Closed without sharing, or still open from an earlier click.
+      if (error instanceof DOMException && ['AbortError', 'InvalidStateError'].includes(error.name)) return
     }
     // As the app does in browsers that can't share.
     try {
@@ -96,7 +97,10 @@ export function Reader({
             if (!visibleMatch(event.target)) revealMatch(event.target)
         }}
         onKeyDown={(event) => {
-          if (pattern && event.key === 'Enter' && event.target === event.currentTarget) openMenuFromKeyboard()
+          if (!pattern || event.key !== 'Enter' || event.target !== event.currentTarget) return
+          // Or the same key press would choose the menu's item.
+          event.preventDefault()
+          openMenuFromKeyboard()
         }}
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest('mark') && !pinched.current)
@@ -152,13 +156,20 @@ function DropCapParagraph({ text, pattern }: { text: string; pattern: RegExp | n
   )
 }
 
-export const MissingPrayer = ({ embedded = false, onBack }: Placement) => (
+/** The reader's bar with a message in place of the prayer. */
+export const ReaderMessage = ({ embedded = false, onBack, children }: Placement & { children: ReactNode }) => (
   <>
     <AppBar startsAtEdge={!embedded} className={embedded ? 'reader-bar' : ''}>
       {embedded ? <span /> : <BackAction onBack={onBack ?? (() => goBack('/', { anywhere: true }))} />}
     </AppBar>
-    <p className="centred">{copy.prayerNotFound}</p>
+    {children}
   </>
+)
+
+export const MissingPrayer = (placement: Placement) => (
+  <ReaderMessage {...placement}>
+    <p className="centred">{copy.prayerNotFound}</p>
+  </ReaderMessage>
 )
 
 function HighlightMenu({ at, onClosed }: { at: { x: number; y: number }; onClosed: () => void }) {
@@ -204,9 +215,8 @@ function HighlightMenu({ at, onClosed }: { at: { x: number; y: number }; onClose
   )
 }
 
-/** The element that scrolls the prayer: its pane in the split view. */
-const readerScroller = (card: Element) =>
-  (isSplit() && card.closest('.reader-pane')) || document.scrollingElement!
+/** The element that scrolls the prayer: the pane it was opened in, or the page. */
+const readerScroller = (card: Element) => card.closest('.reader-pane') ?? document.scrollingElement!
 
 /** A third of the way down, clear of the app bar. */
 const matchAlignment = 0.3

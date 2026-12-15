@@ -2,7 +2,7 @@
 
 The website of [Vavaka](https://github.com/darijavan/vavaka), the Malagasy Bahá'í prayer app:
 [vavaka.app](https://vavaka.app). It looks, moves and behaves like the Flutter app, and is built
-with Next.js as a static site.
+with Next.js as a static site, which keeps working offline after the first visit.
 
 ## Development
 

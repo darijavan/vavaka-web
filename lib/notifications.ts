@@ -4,11 +4,8 @@ import { copy } from './copy'
 import { minutesToCheck, ringsAt } from './reminders'
 import { reminders } from './storage'
 
-async function worker() {
-  await navigator.serviceWorker.register('/sw.js')
-  // Only an active one can notify.
-  return navigator.serviceWorker.ready
-}
+/** Also keeps a copy of the site for offline use. */
+export const startWorker = () => navigator.serviceWorker?.register('/sw.js').catch(console.warn)
 
 /** Asks to notify; must be called from a tap. False where browsers can't, as in an iOS Safari tab. */
 export async function requestPermission() {
@@ -28,7 +25,7 @@ export function startReminders(open: (prayerId: string) => void) {
     const due = minutesToCheck(last, now).flatMap((at) => reminders.get().filter((r) => ringsAt(r, at)))
     last = Math.max(last, now)
     if (!due.length || !('Notification' in window) || Notification.permission !== 'granted') return
-    const registration = await worker()
+    const registration = await navigator.serviceWorker.ready
     for (const { label, prayer, hour, minute, days } of due)
       await registration.showNotification(label || copy.reminderTitle, {
         body: prayer?.title || copy.reminderBody,

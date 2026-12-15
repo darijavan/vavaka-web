@@ -28,6 +28,8 @@ animations. When the app changes, change the site to match. Read `README.md` for
 - `lib/material.ts` adds ripples to `.ink` elements and tooltips to `[data-tip]` ones.
 - Browsers can't schedule notifications, so reminders only show while the site is open
   (`lib/notifications.ts`, `public/sw.js`).
+- The service worker also keeps a copy of every page for when the connection is lost; the network always
+  comes first. `scripts/offline.ts` lists the files after each build.
 - Sizes were matched to the app to the pixel. Flutter rounds line heights to whole pixels, hence the CSS
   `round()`s.
 

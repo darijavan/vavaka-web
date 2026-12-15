@@ -57,30 +57,67 @@ export function startMaterial() {
     tip = null
     old?.animate({ opacity: [1, 0] }, 75).finished.finally(() => old.remove())
   }
-  function showTip(event: PointerEvent) {
-    if (event.pointerType !== 'mouse') return
-    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tip]') : null
-    if (target && tip?.dataset.for === target.dataset.tip) return
+  /** Its tooltip, if it has one; a tab only when its label is cut off. */
+  function tipOf(target: EventTarget | null) {
+    const owner = target instanceof Element ? target.closest<HTMLElement>('[data-tip], [data-tip-if-cut]') : null
+    if (!owner) return null
+    const { tip: text, tipIfCut } = owner.dataset
+    if (text) return { owner, text }
+    const label = owner.querySelector('span:not(.splash)')!
+    return label.scrollWidth > label.clientWidth ? { owner, text: tipIfCut! } : null
+  }
+
+  function showTip({ target: at }: Event) {
+    const found = tipOf(at)
+    if (found && tip?.dataset.for === found.text) return
     hideTip()
-    if (!target?.dataset.tip) return
+    if (!found) return
+    const { owner, text } = found
     tip = document.createElement('div')
     tip.className = 'tooltip'
     tip.ariaHidden = 'true'
-    tip.dataset.for = tip.textContent = target.dataset.tip
+    tip.dataset.for = tip.textContent = text
     // Inside an open dialog, which covers the rest of the page.
-    ;(target.closest('dialog') ?? document.body).append(tip)
-    const box = target.getBoundingClientRect()
+    ;(owner.closest('dialog') ?? document.body).append(tip)
+    const box = owner.getBoundingClientRect()
     const { offsetWidth: width, offsetHeight: height } = tip
     const below = box.top + box.height / 2 + 24
     const above = box.top + box.height / 2 - 24 - height
     tip.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, box.left + (box.width - width) / 2))}px`
-    tip.style.top = `${below + height > innerHeight - 8 || target.dataset.tipAbove !== undefined ? above : below}px`
+    tip.style.top = `${below + height > innerHeight - 8 ? above : below}px`
     tip.animate({ opacity: [0, 1] }, 150)
   }
 
+  /** On touch screens a long press shows the tooltip instead of pressing the button. */
+  function longPress(event: PointerEvent) {
+    if (event.pointerType === 'mouse' || !tipOf(event.target)) return
+    const release = new AbortController()
+    let shown = false
+    const timer = setTimeout(() => {
+      shown = true
+      showTip(event)
+    }, 500)
+    const end = () => {
+      clearTimeout(timer)
+      release.abort()
+      if (!shown) return
+      const current = tip
+      setTimeout(() => current === tip && hideTip(), 1500)
+      const swallow = (click: Event) => {
+        click.preventDefault()
+        click.stopPropagation()
+      }
+      window.addEventListener('click', swallow, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 100)
+    }
+    window.addEventListener('pointerup', end, { signal: release.signal })
+    window.addEventListener('pointercancel', end, { signal: release.signal })
+  }
+
   document.addEventListener('pointerdown', ripple, options)
-  document.addEventListener('pointerover', showTip, options)
+  document.addEventListener('pointerover', (event) => event.pointerType === 'mouse' && showTip(event), options)
   document.addEventListener('pointerdown', hideTip, options)
+  document.addEventListener('pointerdown', longPress, options)
   document.documentElement.addEventListener('pointerleave', hideTip, options)
   return () => {
     controller.abort()

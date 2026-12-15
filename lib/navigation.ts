@@ -62,10 +62,14 @@ function transition(kind: 'push' | 'pop', coversTabs: boolean, navigate: () => v
   const running = document.startViewTransition(
     () =>
       new Promise<void>((resolve) => {
-        settle = resolve
+        // The page is frozen meanwhile: on a slow network, show the new one
+        // without an animation once it is there.
+        const timeout = setTimeout(() => running.skipTransition(), 400)
+        settle = () => {
+          clearTimeout(timeout)
+          resolve()
+        }
         navigate()
-        // The page is frozen meanwhile: don't wait for a slow network.
-        setTimeout(resolve, 1000)
       }),
   )
   latest = running
@@ -128,17 +132,21 @@ export function arrive(path: string) {
   else if ((how === 'pop' || how === 'browser') && trail.at(-2) === path) trail.pop()
   else trail.push(path)
   if (!isReaderPath(path)) tabLocations[tabOf(path)] = path
-  restoreScroll(how === 'push' || how === 'load' ? 0 : undefined)
+  // The browser itself scrolls a page it loads.
+  if (how !== 'load') restoreScroll(how === 'push' ? 0 : undefined)
 }
 
 export function restoreScroll(top = scrollPositions.get(location.pathname) ?? 0) {
   pageScroller().scrollTop = top
 }
 
-export function rememberScroll() {
+export function rememberScroll({ target }: Event) {
+  const scroller = pageScroller()
+  // Not the reader pane, nor the list pane as it stops being one.
+  if ((target === document ? document.scrollingElement : target) !== scroller) return
   // Scroll events are late: one may still belong to the page just left.
   const path = trail.at(-1)
-  if (path === location.pathname) scrollPositions.set(path, pageScroller().scrollTop)
+  if (path === location.pathname) scrollPositions.set(path, scroller.scrollTop)
 }
 
 /** Called once the new page is laid out, to start its transition. */

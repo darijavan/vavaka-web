@@ -34,8 +34,8 @@ export function TextOptions() {
     <>
       <IconButton
         label={copy.textOptions}
-        // The panel takes the button's place while it is open.
-        style={{ visibility: place ? 'hidden' : undefined }}
+        // The panel takes the button's place while it is open. Still there, to get the focus back.
+        style={{ opacity: place ? 0 : undefined }}
         onClick={(event) => open(event.currentTarget)}
       >
         <span className="glyph">Aa</span>

@@ -19,7 +19,7 @@ import {
   tabRoots,
   useSplit,
 } from '@/lib/navigation'
-import { startReminders } from '@/lib/notifications'
+import { startReminders, startWorker } from '@/lib/notifications'
 import { masterPaneWidth, readerFont, readerFontSize, saveSetting, themeMode } from '@/lib/storage'
 import { Icon, type IconName } from './icon'
 import { PaneReader } from './pane-reader'
@@ -42,7 +42,10 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => startReminders((id) => router.push(`/prayers/${id}`)), [router])
   useEffect(() => {
     // After the page itself: search and the reader pane need every prayer.
-    const timer = setTimeout(() => void loadPrayers(), 500)
+    const timer = setTimeout(() => {
+      void loadPrayers()
+      void startWorker()
+    }, 500)
     document.addEventListener('scroll', rememberScroll, { capture: true, passive: true })
     return () => {
       clearTimeout(timer)
@@ -133,6 +136,7 @@ const TabBar = ({ current }: { current: number }) => (
           key={label}
           href={tabRoots[index]!}
           className="tab ink"
+          data-tip-if-cut={label}
           aria-current={index === current ? 'page' : undefined}
           onNavigate={(event) => {
             event.preventDefault()

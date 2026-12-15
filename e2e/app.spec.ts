@@ -1,7 +1,7 @@
 import { type Page, devices, expect, test as base } from '@playwright/test'
 
 /** Fails a test on any page error, hydration mismatches included. */
-const test = base.extend<{ errors: void }>({
+const test = base.extend<{ errors: string[] }>({
   errors: [
     async ({ page }, use) => {
       const errors: string[] = []
@@ -10,7 +10,7 @@ const test = base.extend<{ errors: void }>({
         // The browser's own note about a page that isn't there.
         if (message.type() === 'error' && !message.text().includes('status of 404')) errors.push(message.text())
       })
-      await use()
+      await use(errors)
       expect(errors).toEqual([])
     },
     { auto: true },
@@ -137,7 +137,8 @@ test('keeps favourites and recent prayers', async ({ page }) => {
 test('resizes the text and changes its font from the Aa panel', async ({ page }) => {
   await open(page, '/prayers/ankizy-01')
   const size = () => page.locator('.prayer-card').evaluate((card) => Number.parseFloat(getComputedStyle(card).fontSize))
-  await page.getByRole('button', { name: 'Endriky ny soratra' }).click()
+  // Safari doesn't focus what is clicked, so from the keyboard.
+  await page.getByRole('button', { name: 'Endriky ny soratra' }).press('Enter')
   const panel = page.getByRole('dialog', { name: 'Endriky ny soratra' })
   await expect.poll(async () => (await panel.locator('.text-options-panel').boundingBox())?.width).toBe(304)
   await panel.getByRole('button', { name: 'Hampitombo ny haben’ny soratra' }).click()
@@ -147,6 +148,7 @@ test('resizes the text and changes its font from the Aa panel', async ({ page })
   // Closes on a tap beside it.
   await page.mouse.click(200, 600)
   await expect(panel).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Endriky ny soratra' })).toBeFocused()
   await page.reload()
   expect(await size()).toBe(20)
   await expect(page.locator('html')).toHaveAttribute('data-reader-font', 'sans')
@@ -239,6 +241,58 @@ test('follows the addresses of the Flutter web app', async ({ page }) => {
   await page.goto('/#/prayers/ankizy-01')
   await expect(page).toHaveURL('/prayers/ankizy-01')
   await expect(page.locator('.prayer-card')).toBeVisible()
+  // But not to other sites.
+  for (const path of ['//example.com/', '/\\example.com/']) {
+    await page.goto('about:blank')
+    await page.goto(`/#${path}`)
+    await expect(page.getByRole('link', { name: /^Ankizy/ })).toBeVisible()
+    expect(new URL(page.url()).host).toBe('localhost:3100')
+  }
+})
+
+test('keeps working when the connection is lost', async ({ page, context, errors }) => {
+  await page.goto('/')
+  await page.waitForFunction(async () => {
+    await navigator.serviceWorker.ready
+    return navigator.serviceWorker.controller !== null && (await caches.match('/prayers/ankizy-01')) !== undefined
+  })
+  await page.waitForLoadState('networkidle')
+  await context.setOffline(true)
+  await page.getByRole('link', { name: /^Ankizy/ }).click()
+  await expect(page).toHaveURL('/categories/ankizy')
+  await settled(page)
+  await page.locator('.prayer-row a').first().click()
+  await expect(page.locator('.prayer-card')).toBeVisible()
+  await context.setOffline(false)
+  // Browsers log the failed requests.
+  errors.length = 0
+})
+
+test('opens the menu of a highlight from the keyboard', async ({ page }) => {
+  await open(page, '/search')
+  await page.getByRole('textbox').fill('tompo')
+  await page.locator('.prayer-row a').first().click()
+  await expect(page.locator('.prayer-card mark').first()).toBeVisible()
+  await settled(page)
+  await page.locator('.prayer-card').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem')).toBeFocused()
+  await expect(page.locator('mark').first()).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('mark')).toHaveCount(0)
+})
+
+test.describe('in a short window', () => {
+  test.use({ viewport: { width: 390, height: 500 } })
+
+  test('keeps the buttons of the reminder editor in view', async ({ page }) => {
+    await open(page, '/reminders')
+    await page.getByText('20:00').click()
+    await expect(page.getByRole('button', { name: 'Tehirizo' })).toBeInViewport({ ratio: 1 })
+    await page.locator('.prayer-choice .button').scrollIntoViewIfNeeded()
+    await expect(page.locator('.prayer-choice .button')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Tehirizo' })).toBeInViewport({ ratio: 1 })
+  })
 })
 
 test.describe('in a wide window', () => {
@@ -260,6 +314,30 @@ test.describe('in a wide window', () => {
     await page.setViewportSize({ width: 500, height: 800 })
     await page.getByRole('button', { name: /^Hiverina/ }).click()
     await expect(page).toHaveURL('/favorites')
+  })
+
+  test('opens each prayer at its top, and keeps both places in a narrower window', async ({ page }) => {
+    await open(page, '/categories/toetra-ara-panahy')
+    const scroll = (selector: string, top?: number) =>
+      page.locator(selector).evaluate((element, to) => {
+        if (to !== undefined) element.scrollTop = to
+        return element.scrollTop
+      }, top)
+    await page.setViewportSize({ width: 800, height: 400 })
+    await page.locator('.prayer-row a').nth(0).click()
+    await expect(page.locator('.reader-pane .prayer-card')).toBeVisible()
+    expect(await scroll('.reader-pane', 150)).toBe(150)
+    await page.locator('.prayer-row a').nth(1).click()
+    await expect(page.locator('.prayer-row.selected a')).toHaveAttribute('href', /02$/)
+    expect(await scroll('.reader-pane')).toBe(0)
+
+    await scroll('.list-pane', 300)
+    await scroll('.reader-pane', 100)
+    await page.setViewportSize({ width: 500, height: 400 })
+    await expect.poll(() => scroll('html')).toBe(300)
+    expect(await scroll('.reader-pane')).toBe(100)
+    await page.getByRole('button', { name: /^Hiverina/ }).click()
+    expect(await scroll('html')).toBe(300)
   })
 
   test('resizes the list', async ({ page }) => {
