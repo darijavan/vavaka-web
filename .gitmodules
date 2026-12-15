@@ -1,0 +1,3 @@
+[submodule "vavaka"]
+	path = vavaka
+	url = https://github.com/darijavan/vavaka.git
