@@ -20,16 +20,12 @@ export const searchHighlight = createSignal<{ prayerId: string; query: string } 
 // The same condition as the split view's media query in app/globals.css.
 const splitQuery = '(min-width: 720px) and (min-height: 360px)'
 export const isSplit = () => matchMedia(splitQuery).matches
-export const useSplit = () =>
-  useSyncExternalStore(
-    (listener) => {
-      const query = matchMedia(splitQuery)
-      query.addEventListener('change', listener)
-      return () => query.removeEventListener('change', listener)
-    },
-    isSplit,
-    () => false,
-  )
+export function onSplitChange(listener: () => void) {
+  const query = matchMedia(splitQuery)
+  query.addEventListener('change', listener)
+  return () => query.removeEventListener('change', listener)
+}
+export const useSplit = () => useSyncExternalStore(onSplitChange, isSplit, () => false)
 
 let router: ReturnType<typeof useRouter> | null = null
 export const setRouter = (next: typeof router) => {
@@ -49,6 +45,32 @@ export const arrival = (): Arrival => pending?.arrival ?? (trail.length ? 'brows
 /** The element that scrolls the page: the list pane in the split view. */
 export const pageScroller = (): Element =>
   (isSplit() && document.querySelector('.app:not(.standalone) > .list-pane')) || document.scrollingElement!
+
+const visitKey = 'visit'
+
+/** Keeps the trail and the scroll positions for after a reload. */
+export function saveVisit() {
+  try {
+    sessionStorage.setItem(visitKey, JSON.stringify({ trail, scroll: [...scrollPositions] }))
+  } catch {
+    // Blocked storage: a reload starts afresh.
+  }
+}
+
+/** WebKit itself only restores the scroll position of pages it loaded. */
+function resumeVisit(path: string) {
+  const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  if (entry?.type !== 'reload' && entry?.type !== 'back_forward') return
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(visitKey)!)
+    if (saved.trail.at(-1) !== path) return
+    trail.push(...saved.trail.slice(0, -1))
+    for (const [page, top] of saved.scroll) scrollPositions.set(page, top)
+    if (pageScroller().scrollTop === 0) restoreScroll()
+  } catch {
+    // None, or not ours.
+  }
+}
 
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -84,8 +106,8 @@ function transition(kind: 'push' | 'pop', coversTabs: boolean, navigate: () => v
 let latest: ViewTransition | null = null
 
 export function push(path: string) {
+  pending = { arrival: 'push' }
   transition('push', isReaderPath(path), () => {
-    pending = { arrival: 'push' }
     router!.push(path, { scroll: false })
   })
 }
@@ -96,10 +118,12 @@ export function push(path: string) {
  * a link from elsewhere, `parent` takes this page's place.
  */
 export function goBack(parent: string, { anywhere = false } = {}) {
+  // Already on the way: a second tap would go back twice.
+  if (pending?.arrival === 'pop') return
   const previous = trail.at(-2)
   const inHistory = previous !== undefined && (anywhere || previous === parent)
+  pending = { arrival: 'pop', replaces: !inHistory }
   transition('pop', isReaderPath(location.pathname), () => {
-    pending = { arrival: 'pop', replaces: !inHistory }
     if (inHistory) history.back()
     else router!.replace(parent, { scroll: false })
   })
@@ -128,6 +152,7 @@ export function arrive(path: string) {
   const how = arrival()
   const replaces = pending?.replaces
   pending = null
+  if (how === 'load') resumeVisit(path)
   if (replaces) trail[Math.max(0, trail.length - 1)] = path
   else if ((how === 'pop' || how === 'browser') && trail.at(-2) === path) trail.pop()
   else trail.push(path)

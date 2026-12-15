@@ -1,6 +1,6 @@
-// After a build, lists the files that public/sw.js keeps for offline use:
-// the pages and what they load. Next.js also writes each page as data for its
-// own navigation (.txt); without those it loads the page itself.
+// After a build, lists the files that public/sw.js keeps for offline use: each
+// page, as HTML and as data for Next.js's own navigation (.txt), and what they
+// load. Not the parts it prefetches (__next.*.txt): it does without.
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -8,8 +8,8 @@ import { join } from 'node:path'
 const out = join(import.meta.dirname, '../out')
 const paths = readdirSync(out, { recursive: true, encoding: 'utf8' })
   .map((path) => path.replaceAll('\\', '/'))
-  .filter((path) => /\.(html|js|css|woff2|json|png|webmanifest)$/.test(path))
-  .filter((path) => !/^(sw\.js|404\.html|_not-found\.html|icons\/Icon-(512|maskable))/.test(path))
+  .filter((path) => /\.(html|txt|js|css|woff2|json|png|webmanifest)$/.test(path))
+  .filter((path) => !/^(sw\.js|404\.html|_not-found|icons\/Icon-(512|maskable))|__next\./.test(path))
   .toSorted()
 
 const hash = createHash('sha256')

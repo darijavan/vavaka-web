@@ -43,6 +43,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The script below sets attributes from the saved settings.
     <html lang="mg" className={`${spectral.variable} ${hankenGrotesk.variable}`} suppressHydrationWarning>
       <head>
+        {/* With cookies, which the Cloudflare Access login in front of the site needs. */}
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <meta name="theme-color" content="#F4ECDA" suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>

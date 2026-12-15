@@ -10,14 +10,15 @@ import {
   arrive,
   arrived,
   isReaderPath,
+  onSplitChange,
   openPrayerId,
   rememberScroll,
   restoreScroll,
+  saveVisit,
   selectTab,
   setRouter,
   tabOf,
   tabRoots,
-  useSplit,
 } from '@/lib/navigation'
 import { startReminders, startWorker } from '@/lib/notifications'
 import { masterPaneWidth, readerFont, readerFontSize, saveSetting, themeMode } from '@/lib/storage'
@@ -47,8 +48,13 @@ export function Shell({ children }: { children: ReactNode }) {
       void startWorker()
     }, 500)
     document.addEventListener('scroll', rememberScroll, { capture: true, passive: true })
+    // Phones close hidden tabs without the second event.
+    document.addEventListener('visibilitychange', saveVisit)
+    window.addEventListener('pagehide', saveVisit)
     return () => {
       clearTimeout(timer)
+      document.removeEventListener('visibilitychange', saveVisit)
+      window.removeEventListener('pagehide', saveVisit)
       document.removeEventListener('scroll', rememberScroll, { capture: true })
     }
   }, [])
@@ -73,7 +79,6 @@ export function Shell({ children }: { children: ReactNode }) {
 /** Rendered before the page, so its layout effects run first. */
 function Arrival({ path }: { path: string }) {
   const prayerId = openPrayerId.use()
-  const split = useSplit()
   useLayoutEffect(() => {
     const inAddress = new URLSearchParams(location.search).get('prayer')
     // Only the first address opens a prayer: after that the open one decides,
@@ -94,7 +99,7 @@ function Arrival({ path }: { path: string }) {
   }, [path, prayerId])
 
   // The page scrolls in another element when the window crosses the split size.
-  useLayoutEffect(() => restoreScroll(), [split])
+  useEffect(() => onSplitChange(() => restoreScroll()), [])
   return null
 }
 let firstAddress = true

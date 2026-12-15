@@ -62,6 +62,26 @@ test('opens a prayer and comes back to where the list was', async ({ page }) => 
   await settled(page)
 })
 
+test('keeps its place and its way back after a reload', async ({ page }) => {
+  await open(page, '/')
+  const link = page.locator('[href="/categories/toetra-ara-panahy"]')
+  await link.scrollIntoViewIfNeeded()
+  await link.click()
+  await expect(page).toHaveURL('/categories/toetra-ara-panahy')
+  await settled(page)
+  await page.evaluate(() => window.scrollTo(0, 400))
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400)
+  // Two quick taps go back once.
+  await page.locator('.back').evaluate((back: HTMLElement) => {
+    back.click()
+    back.click()
+  })
+  await expect(page).toHaveURL('/')
+  await settled(page)
+})
+
 test('animates page changes, unless the visitor prefers less motion', async ({ page }) => {
   await page.addInitScript(() => {
     new MutationObserver(() => {
@@ -242,7 +262,7 @@ test('follows the addresses of the Flutter web app', async ({ page }) => {
   await expect(page).toHaveURL('/prayers/ankizy-01')
   await expect(page.locator('.prayer-card')).toBeVisible()
   // But not to other sites.
-  for (const path of ['//example.com/', '/\\example.com/']) {
+  for (const path of ['//example.com/', '/\\example.com/', '//']) {
     await page.goto('about:blank')
     await page.goto(`/#${path}`)
     await expect(page.getByRole('link', { name: /^Ankizy/ })).toBeVisible()
@@ -254,14 +274,21 @@ test('keeps working when the connection is lost', async ({ page, context, errors
   await page.goto('/')
   await page.waitForFunction(async () => {
     await navigator.serviceWorker.ready
-    return navigator.serviceWorker.controller !== null && (await caches.match('/prayers/ankizy-01')) !== undefined
+    return navigator.serviceWorker.controller !== null && (await caches.match('/prayers/ankizy-01.txt')) !== undefined
   })
   await page.waitForLoadState('networkidle')
   await context.setOffline(true)
   await page.getByRole('link', { name: /^Ankizy/ }).click()
   await expect(page).toHaveURL('/categories/ankizy')
   await settled(page)
+  await tab(page, 'Vavaka').click()
+  await expect(page).toHaveURL('/')
+  await settled(page)
+  await page.getByRole('link', { name: 'Hikaroka vavaka' }).click()
+  await page.getByRole('textbox').fill('tompo')
   await page.locator('.prayer-row a').first().click()
+  await expect(page.locator('.prayer-card mark').first()).toBeVisible()
+  await page.reload()
   await expect(page.locator('.prayer-card')).toBeVisible()
   await context.setOffline(false)
   // Browsers log the failed requests.
@@ -333,6 +360,8 @@ test.describe('in a wide window', () => {
 
     await scroll('.list-pane', 300)
     await scroll('.reader-pane', 100)
+    // Scroll events come with the next frame.
+    await page.waitForTimeout(100)
     await page.setViewportSize({ width: 500, height: 400 })
     await expect.poll(() => scroll('html')).toBe(300)
     expect(await scroll('.reader-pane')).toBe(100)

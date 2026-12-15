@@ -7,9 +7,11 @@ export const bootScript = `(function () {
   var root = document.documentElement, nav = navigator
   // The Flutter web app kept its pages after a "#".
   if (location.hash.startsWith('#/')) {
-    // Such as "#//elsewhere.com", which would leave the site.
-    var page = new URL(location.hash.slice(1), location.origin)
-    if (page.origin === location.origin) return location.replace(page.href)
+    // Not "#//elsewhere.com", which would leave the site, nor a broken one.
+    try {
+      var page = new URL(location.hash.slice(1), location.origin)
+      if (page.origin === location.origin) return location.replace(page.href)
+    } catch (_) {}
   }
   var saved = function (key) {
     try { return JSON.parse(localStorage.getItem('flutter.' + key)) } catch (_) {}

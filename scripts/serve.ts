@@ -24,7 +24,13 @@ const isFile = (path: string) =>
   )
 
 createServer(async (request, response) => {
-  const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname))
+  let path = '/'
+  try {
+    path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname))
+  } catch {
+    response.statusCode = 400
+    return response.end()
+  }
   for (const candidate of [path, `${path}.html`, join(path, 'index.html')]) {
     const file = join(root, candidate)
     if (!(await isFile(file))) continue
