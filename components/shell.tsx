@@ -150,6 +150,8 @@ const Divider = () => (
   <div
     className="divider"
     aria-hidden="true"
+    // Otherwise the browser drags a link or selects text.
+    onMouseDown={(event) => event.preventDefault()}
     onPointerDown={(event) => {
       if (event.button !== 0) return
       const handle = event.currentTarget

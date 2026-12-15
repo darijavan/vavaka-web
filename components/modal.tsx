@@ -25,6 +25,7 @@ export function Modal({
   children: (close: () => void) => ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const pressedBackdrop = useRef(false)
   const close = () => ref.current?.close()
 
   // Before the effects of its content, which measure it.
@@ -49,12 +50,13 @@ export function Modal({
         // Not a dialog opened from this one.
         if (event.target === ref.current) setTimeout(onClosed, prefersReducedMotion() ? 0 : duration)
       }}
+      // The backdrop belongs to the dialog element; its content covers the rest.
+      // Text selected from the inside out also ends with a click there.
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === ref.current
+      }}
       onClick={(event) => {
-        // The backdrop belongs to the dialog element itself.
-        if (event.target !== ref.current) return
-        const box = ref.current.getBoundingClientRect()
-        const { clientX: x, clientY: y } = event
-        if (x < box.left || x > box.right || y < box.top || y > box.bottom) close()
+        if (pressedBackdrop.current && event.target === ref.current) close()
       }}
     >
       {children(close)}

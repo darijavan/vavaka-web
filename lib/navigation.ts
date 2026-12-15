@@ -41,10 +41,10 @@ const trail: string[] = []
 const scrollPositions = new Map<string, number>()
 const tabLocations: string[] = [...tabRoots]
 let pending: { arrival: Arrival; replaces?: boolean } | null = null
-let lastArrival: Arrival = 'load'
 let settle: (() => void) | null = null
 
-export const arrival = () => lastArrival
+/** For a page's first render, which comes before `arrive`. */
+export const arrival = (): Arrival => pending?.arrival ?? (trail.length ? 'browser' : 'load')
 
 /** The element that scrolls the page: the list pane in the split view. */
 export const pageScroller = (): Element =>
@@ -121,9 +121,9 @@ export function openPrayer(prayerId: string, query = '') {
 /** Called before a new page's own layout effects, which may scroll to a match. */
 export function arrive(path: string) {
   if (trail.at(-1) === path && !pending) return
-  const { arrival: how, replaces } = pending ?? { arrival: trail.length ? 'browser' : 'load' }
+  const how = arrival()
+  const replaces = pending?.replaces
   pending = null
-  lastArrival = how
   if (replaces) trail[Math.max(0, trail.length - 1)] = path
   else if ((how === 'pop' || how === 'browser') && trail.at(-2) === path) trail.pop()
   else trail.push(path)

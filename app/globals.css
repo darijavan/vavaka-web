@@ -609,7 +609,7 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
   --t: 0;
   transition: --t 260ms var(--ease-in-out-cubic), display 260ms allow-discrete, overlay 260ms allow-discrete;
 }
-.text-options[open] { --t: 1; }
+.text-options[open] { --t: 1; pointer-events: auto; }
 @starting-style {
   .text-options[open] { --t: 0; }
 }
@@ -619,6 +619,7 @@ input::placeholder { color: var(--text-muted); opacity: 1; }
   inset: var(--page-top) auto 0 var(--page-left);
   width: var(--page-width);
   background: var(--dim);
+  pointer-events: none;
   opacity: var(--t);
 }
 .text-options-panel {
