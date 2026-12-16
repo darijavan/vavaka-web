@@ -15,8 +15,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  # The prayers, from darijavan/vavaka.
+  # The prayers, from darijavan/vavaka. CI merges these once the tests pass.
   - package-ecosystem: gitsubmodule
     directory: /
     schedule:
       interval: daily
+    cooldown:
+      default-days: 0 # otherwise 3: our own texts needn't wait
