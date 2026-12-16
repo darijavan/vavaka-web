@@ -69,8 +69,12 @@ function resumeVisit(path: string) {
     trail.push(...saved.trail.slice(0, -1))
     for (const [page, top] of saved.scroll) scrollPositions.set(page, top)
     if (pageScroller().scrollTop > 0) return
-    // Or WebKit returns to the top once the page has loaded.
+    // Or WebKit returns to the top shortly after the page has loaded. Later
+    // visits from other sites need the browser's own way again.
     history.scrollRestoration = 'manual'
+    const release = () => setTimeout(() => (history.scrollRestoration = 'auto'), 1000)
+    if (document.readyState === 'complete') release()
+    else addEventListener('load', release, { once: true })
     restoreScroll()
   } catch {
     // None, or not ours.
