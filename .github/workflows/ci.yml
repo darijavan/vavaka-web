@@ -76,3 +76,25 @@ jobs:
             pages deploy out --project-name=vavaka
             --branch=${{ github.event.number && format('pr-{0}', github.event.number) || 'main' }}
             --commit-hash=${{ github.event.pull_request.head.sha || github.sha }}
+
+  # Dependabot's updates of the prayers need no review once the tests pass.
+  merge-prayers:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/submodules/')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh pr merge ${{ github.event.number }} --squash --match-head-commit ${{ github.event.pull_request.head.sha }}
+      # A merge with this token starts no workflow, so deploy main explicitly.
+      - run: gh workflow run ci.yml --ref main

@@ -25,8 +25,10 @@ pnpm dev
 
 ## Updating the prayers
 
-Texts are only edited in [darijavan/vavaka](https://github.com/darijavan/vavaka). Dependabot then opens a
-pull request here that moves the submodule, or do it by hand:
+Texts are only edited in [darijavan/vavaka](https://github.com/darijavan/vavaka). Once a day
+Dependabot opens a pull request here that moves the submodule, and CI merges and deploys it when the tests
+pass. If they fail, it stays open. To update sooner, use "Check for updates" under Insights > Dependency
+graph > Dependabot, or do it by hand in a pull request:
 
 ```sh
 git submodule update --remote vavaka
