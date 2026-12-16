@@ -50,6 +50,8 @@ const visitKey = 'visit'
 
 /** Keeps the trail and the scroll positions for after a reload. */
 export function saveVisit() {
+  // The last scroll event may not have come yet.
+  rememberPosition()
   try {
     sessionStorage.setItem(visitKey, JSON.stringify({ trail, scroll: [...scrollPositions] }))
   } catch {
@@ -66,7 +68,14 @@ function resumeVisit(path: string) {
     if (saved.trail.at(-1) !== path) return
     trail.push(...saved.trail.slice(0, -1))
     for (const [page, top] of saved.scroll) scrollPositions.set(page, top)
-    if (pageScroller().scrollTop === 0) restoreScroll()
+    if (pageScroller().scrollTop > 0) return
+    // Or WebKit returns to the top shortly after the page has loaded. Later
+    // visits from other sites need the browser's own way again.
+    history.scrollRestoration = 'manual'
+    const release = () => setTimeout(() => (history.scrollRestoration = 'auto'), 1000)
+    if (document.readyState === 'complete') release()
+    else addEventListener('load', release, { once: true })
+    restoreScroll()
   } catch {
     // None, or not ours.
   }
@@ -168,10 +177,13 @@ export function restoreScroll(top = scrollPositions.get(location.pathname) ?? 0)
 export function rememberScroll({ target }: Event) {
   const scroller = pageScroller()
   // Not the reader pane, nor the list pane as it stops being one.
-  if ((target === document ? document.scrollingElement : target) !== scroller) return
+  if ((target === document ? document.scrollingElement : target) === scroller) rememberPosition()
+}
+
+function rememberPosition() {
   // Scroll events are late: one may still belong to the page just left.
   const path = trail.at(-1)
-  if (path === location.pathname) scrollPositions.set(path, scroller.scrollTop)
+  if (path === location.pathname) scrollPositions.set(path, pageScroller().scrollTop)
 }
 
 /** Called once the new page is laid out, to start its transition. */

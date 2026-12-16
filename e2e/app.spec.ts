@@ -3,12 +3,15 @@ import { type Page, devices, expect, test as base } from '@playwright/test'
 /** Fails a test on any page error, hydration mismatches included. */
 const test = base.extend<{ errors: string[] }>({
   errors: [
-    async ({ page }, use) => {
+    async ({ page, browserName }, use) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       page.on('console', (message) => {
-        // The browser's own note about a page that isn't there.
-        if (message.type() === 'error' && !message.text().includes('status of 404')) errors.push(message.text())
+        // The browser's own notes about a page that isn't there and, in Firefox,
+        // about requests cut off by a reload.
+        const expected = ['status of 404']
+        if (browserName === 'firefox') expected.push('A ServiceWorker intercepted the request')
+        if (message.type() === 'error' && !expected.some((note) => message.text().includes(note))) errors.push(message.text())
       })
       await use(errors)
       expect(errors).toEqual([])
@@ -80,6 +83,21 @@ test('keeps its place and its way back after a reload', async ({ page }) => {
   })
   await expect(page).toHaveURL('/')
   await settled(page)
+})
+
+test('keeps its place when coming back from another site after a reload', async ({ page }) => {
+  await page.route('http://elsewhere.test/', (route) => route.fulfill({ contentType: 'text/html', body: 'Elsewhere' }))
+  await open(page, '/categories/toetra-ara-panahy')
+  await page.evaluate(() => window.scrollTo(0, 400))
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400)
+  await page.waitForLoadState('networkidle')
+  await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe('auto')
+  await page.goto('http://elsewhere.test/')
+  await open(page, '/')
+  await page.goBack()
+  await page.goBack()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400)
 })
 
 test('animates page changes, unless the visitor prefers less motion', async ({ page }) => {
@@ -346,8 +364,13 @@ test.describe('in a wide window', () => {
   test('opens each prayer at its top, and keeps both places in a narrower window', async ({ page }) => {
     await open(page, '/categories/toetra-ara-panahy')
     const scroll = (selector: string, top?: number) =>
-      page.locator(selector).evaluate((element, to) => {
-        if (to !== undefined) element.scrollTop = to
+      page.locator(selector).evaluate(async (element, to) => {
+        if (to !== undefined) {
+          // The event, which the app waits for too, comes with the next frame.
+          const scrolled = new Promise((resolve) => element.addEventListener('scroll', resolve, { once: true }))
+          element.scrollTop = to
+          await scrolled
+        }
         return element.scrollTop
       }, top)
     await page.setViewportSize({ width: 800, height: 400 })
@@ -360,8 +383,6 @@ test.describe('in a wide window', () => {
 
     await scroll('.list-pane', 300)
     await scroll('.reader-pane', 100)
-    // Scroll events come with the next frame.
-    await page.waitForTimeout(100)
     await page.setViewportSize({ width: 500, height: 400 })
     await expect.poll(() => scroll('html')).toBe(300)
     expect(await scroll('.reader-pane')).toBe(100)
