@@ -7,8 +7,10 @@ const test = base.extend<{ errors: string[] }>({
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       page.on('console', (message) => {
-        // The browser's own note about a page that isn't there.
-        if (message.type() === 'error' && !message.text().includes('status of 404')) errors.push(message.text())
+        // The browser's own notes about a page that isn't there and, in Firefox,
+        // about requests cut off by a reload.
+        const expected = ['status of 404', 'A ServiceWorker intercepted the request']
+        if (message.type() === 'error' && !expected.some((note) => message.text().includes(note))) errors.push(message.text())
       })
       await use(errors)
       expect(errors).toEqual([])
